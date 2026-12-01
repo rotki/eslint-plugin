@@ -77,19 +77,33 @@ To test rules against the real rotki codebase and benchmark performance:
 
 ### Setup
 
-1. Build the plugin:
+1. Build the plugin and pack it into a tarball with a name you have not used before (pnpm reuses a
+   tarball it has already seen under the same name):
 
 ```bash
 pnpm run build
+pnpm pack --out "$PWD/../rotki-eslint-plugin-%v-$(date +%s).tgz"
 ```
 
-2. Install it in the rotki frontend via `file:` protocol:
+2. In the rotki frontend, point the `@rotki/eslint-plugin` entry in the `catalog:` section of
+   `frontend/pnpm-workspace.yaml` at the tarball, then install. `@rotki/eslint-config` takes the plugin as a
+   peer dependency, so it uses this copy too. The path is relative to `frontend/`; the commands assume
+   rotki is cloned next to this repository:
+
+```yaml
+catalog:
+  # ...other entries
+  '@rotki/eslint-plugin': file:../../rotki-eslint-plugin-1.10.1-1795790266.tgz
+```
 
 ```bash
-cd ../rotki/rotki/frontend
-# Update package.json: "@rotki/eslint-plugin": "file:../../eslint-plugin"
-pnpm install --no-frozen-lockfile
+cd ../rotki/frontend
+pnpm install
+pnpm run lint
 ```
+
+3. Pack again under a new name after each change. When you are done, restore `pnpm-workspace.yaml` and
+   run `pnpm install` to restore the lockfile. Do not commit the tarball path.
 
 ### Benchmarking
 
@@ -97,10 +111,10 @@ Create minimal ESLint configs that isolate individual rules, then time them agai
 
 ```bash
 # Intlify rule
-time npx eslint -c bench-intlify.config.js 'app/src/locales/*.json'
+time pnpm exec eslint -c bench-intlify.config.js 'app/src/locales/*.json'
 
 # Rotki rule
-time npx eslint -c bench-rotki.config.js 'app/src/locales/*.json'
+time pnpm exec eslint -c bench-rotki.config.js 'app/src/locales/*.json'
 ```
 
 ### Benchmark Results (rotki frontend, 7 locale files, ~1.1MB total)
